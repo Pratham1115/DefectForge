@@ -14,6 +14,25 @@ _formatter = logging.Formatter(
     datefmt="%Y-%m-%d %H:%M:%S",
 )
 
+_shared_file_handler: logging.Handler | None = None
+
+
+def _get_shared_file_handler(level: int) -> logging.Handler:
+    """Return a single shared file handler so Windows log rotation never locks across modules."""
+    global _shared_file_handler
+    if _shared_file_handler is None:
+        from logging.handlers import TimedRotatingFileHandler
+        _shared_file_handler = TimedRotatingFileHandler(
+            LOG_DIR / "defectforge.log",
+            when="midnight",
+            backupCount=7,
+            encoding="utf-8",
+            delay=True,
+        )
+        _shared_file_handler.setLevel(level)
+        _shared_file_handler.setFormatter(_formatter)
+    return _shared_file_handler
+
 
 def get_logger(name: str, level: int = logging.INFO) -> logging.Logger:
     """
@@ -38,17 +57,8 @@ def get_logger(name: str, level: int = logging.INFO) -> logging.Logger:
     ch.setFormatter(_formatter)
     logger.addHandler(ch)
 
-    # File handler (rotated daily)
-    from logging.handlers import TimedRotatingFileHandler
-    fh = TimedRotatingFileHandler(
-        LOG_DIR / "defectforge.log",
-        when="midnight",
-        backupCount=7,
-        encoding="utf-8",
-    )
-    fh.setLevel(level)
-    fh.setFormatter(_formatter)
-    logger.addHandler(fh)
+    # Shared file handler (rotated daily)
+    logger.addHandler(_get_shared_file_handler(level))
 
     logger.propagate = False
     return logger

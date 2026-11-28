@@ -16,10 +16,13 @@ from pathlib import Path
 from typing import Dict, Optional, Any
 
 try:
+    import inspect
     from anomalib.models import Patchcore
-    from anomalib.data import MVTec
+    try:
+        from anomalib.data import MVTecAD as MVTec
+    except ImportError:
+        from anomalib.data import MVTec
     from anomalib.engine import Engine
-    from anomalib.utils.metrics import AnomalyScoreDistribution
     ANOMALIB_AVAILABLE = True
 except ImportError:
     ANOMALIB_AVAILABLE = False
@@ -85,12 +88,23 @@ class PatchCoreDetector:
         if not ANOMALIB_AVAILABLE:
             raise RuntimeError("anomalib is required. Run: pip install anomalib")
 
-        self._model = Patchcore(
-            backbone=self.backbone,
-            layers=self.layers,
-            coreset_sampling_ratio=self.coreset_sampling_ratio,
-            num_neighbours=self.num_neighbours,
-        )
+        init_params = inspect.signature(Patchcore.__init__).parameters
+        kwargs: Dict[str, Any] = {
+            "backbone": self.backbone,
+            "layers": self.layers,
+            "coreset_sampling_ratio": self.coreset_sampling_ratio,
+        }
+        if "num_neighbors" in init_params:
+            kwargs["num_neighbors"] = self.num_neighbours
+        else:
+            kwargs["num_neighbours"] = self.num_neighbours
+
+        if "pre_processor" in init_params and hasattr(Patchcore, "configure_pre_processor"):
+            kwargs["pre_processor"] = Patchcore.configure_pre_processor(
+                image_size=self.image_size
+            )
+
+        self._model = Patchcore(**kwargs)
         logger.info("PatchCore model instantiated (backbone=%s).", self.backbone)
 
     def train(self, datamodule: Any, max_epochs: int = 1) -> None:
@@ -108,6 +122,12 @@ class PatchCoreDetector:
         )
         self._engine.fit(model=self._model, datamodule=datamodule)
         logger.info("PatchCore training complete.")
+
+    def test(self, datamodule: Any) -> list[dict[str, Any]]:
+        """Evaluate the trained PatchCore model on *datamodule*."""
+        if self._model is None or self._engine is None:
+            raise RuntimeError("Model not trained. Call train() or load_checkpoint().")
+        return self._engine.test(model=self._model, datamodule=datamodule)
 
     # ------------------------------------------------------------------
     # Inference
@@ -131,24 +151,26 @@ class PatchCoreDetector:
             heatmap       : np.ndarray  (H×W×3 uint8 coloured overlay)
             prediction    : str     ("Defective" | "Normal")
         """
-        if self._model is None or self._engine is None:
+        if self._model is None:
             raise RuntimeError("Model not trained. Call train() or load_checkpoint().")
 
         # Load from path if necessary
         if not isinstance(image, np.ndarray):
             image = self._processor.load(image)
 
-        # Anomalib Engine.predict expects a datamodule or batch;
-        # for single-image inference we build a minimal dataset wrapper.
-        result = self._engine.predict(
-            model=self._model,
-            dataloaders=self._single_image_loader(image),
-        )
+        import cv2
+        import torch
 
-        pred      = result[0]
-        score     = float(pred.pred_score)
-        amap      = pred.anomaly_map.squeeze().cpu().numpy()
-        is_anom   = bool(pred.pred_label)
+        resized = cv2.resize(image, self.image_size)
+        tensor = torch.from_numpy(resized.astype(np.float32) / 255.0).permute(2, 0, 1).unsqueeze(0)
+        device = next(self._model.parameters()).device
+        self._model.eval()
+        with torch.no_grad():
+            pred = self._model(tensor.to(device))
+
+        score = float(pred.pred_score.squeeze().cpu().item())
+        amap = pred.anomaly_map.squeeze().cpu().numpy()
+        is_anom = bool(pred.pred_label.squeeze().cpu().item())
 
         heatmap = self._processor.postprocess_heatmap(amap, image)
 
@@ -168,7 +190,10 @@ class PatchCoreDetector:
         """Resume from a saved Anomalib Lightning checkpoint."""
         if not ANOMALIB_AVAILABLE:
             raise RuntimeError("anomalib is required.")
-        self.build_model()
+        if hasattr(Patchcore, "load_from_checkpoint"):
+            self._model = Patchcore.load_from_checkpoint(str(ckpt_path))
+        else:
+            self.build_model()
         self._engine = Engine(default_root_dir=str(self.model_save_dir))
         logger.info("Checkpoint loaded from %s.", ckpt_path)
 

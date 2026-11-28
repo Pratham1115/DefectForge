@@ -20,8 +20,8 @@ torchvision>=0.16
 anomalib>=1.0.0
 
 # --- Generative AI ---
-diffusers>=0.26
-transformers>=4.38
+diffusers>=0.30,<0.36
+transformers>=4.44,<4.50
 accelerate>=0.27
 safetensors>=0.4
 

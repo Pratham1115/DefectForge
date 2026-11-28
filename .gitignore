@@ -1,0 +1,55 @@
+# .gitignore — DefectForge
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+venv/
+env/
+.venv/
+.env/
+
+# Environment variables
+.env
+*.env
+
+# Data — large binary files
+data/raw/
+data/synthetic/approved/*.png
+data/synthetic/rejected/*.png
+data/synthetic/pending/*.png
+
+# Model weights — too large for git
+models/detection/patchcore/**/*.ckpt
+models/detection/patchcore/**/*.pt
+models/generation/base/
+models/generation/lora_weights/*.safetensors
+models/generation/lora_weights/*.bin
+
+# Outputs
+outputs/
+logs/*.log
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# HuggingFace cache
+~/.cache/huggingface/

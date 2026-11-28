@@ -1,0 +1,36 @@
+# ============================================================
+# DefectForge — Default YAML Configuration
+# ============================================================
+
+app:
+  title:   "DefectForge"
+  version: "1.0.0"
+  debug:   false
+
+data:
+  root:     "data"
+  category: "metal_nut"
+
+detection:
+  backbone:               "wide_resnet50_2"
+  layers:                 ["layer2", "layer3"]
+  coreset_sampling_ratio: 0.1
+  num_neighbours:         9
+  image_size:             [256, 256]
+  threshold:              0.5
+
+generation:
+  model_id:             "runwayml/stable-diffusion-inpainting"
+  lora_weights_dir:     "models/generation/lora_weights"
+  num_inference_steps:  50
+  guidance_scale:       7.5
+  output_dir:           "data/synthetic"
+  device:               null   # null = auto-detect
+
+evaluation:
+  output_dir: "outputs/evaluation"
+
+paths:
+  models:  "models"
+  outputs: "outputs"
+  logs:    "logs"

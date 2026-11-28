@@ -1,0 +1,29 @@
+# ============================================================
+# PatchCore experiment — Augmented (Real + Synthetic Images)
+# ============================================================
+
+experiment:
+  name:        "augmented"
+  description: "PatchCore trained on real + approved synthetic MVTec AD metal_nut images"
+
+data:
+  category:            "metal_nut"
+  include_synthetic:   true
+  train_dir:           "data/raw/metal_nut/train/good"
+  synthetic_dir:       "data/synthetic/approved"
+  test_dir:            "data/raw/metal_nut/test"
+  image_size:          [256, 256]
+
+model:
+  backbone:               "wide_resnet50_2"
+  layers:                 ["layer2", "layer3"]
+  coreset_sampling_ratio: 0.1
+  num_neighbours:         9
+
+training:
+  max_epochs: 1
+
+evaluation:
+  threshold:  0.5
+  output_dir: "outputs/evaluation"
+  metrics_file: "outputs/evaluation/augmented_metrics.json"

@@ -1,0 +1,10 @@
+2026-11-27 21:44:27 | INFO     | train_detector — Starting experiment: baseline
+2026-11-27 21:44:27 | INFO     | src.dataset.dataset_manager — Dataset scan complete: {'train_normal': 220, 'test_normal': 22, 'test_defect': 93}
+2026-11-27 21:44:27 | INFO     | train_detector — Dataset scan: {'train_normal': 220, 'train_defect': 0, 'test_normal': 22, 'test_defect': 93, 'synthetic_approved': 0}
+2026-11-27 21:44:45 | ERROR    | train_detector — anomalib is not installed. Run: pip install anomalib
+2026-11-27 21:45:03 | INFO     | train_detector — Starting experiment: baseline
+2026-11-27 21:45:03 | INFO     | src.dataset.dataset_manager — Dataset scan complete: {'train_normal': 220, 'test_normal': 22, 'test_defect': 93}
+2026-11-27 21:45:03 | INFO     | train_detector — Dataset scan: {'train_normal': 220, 'train_defect': 0, 'test_normal': 22, 'test_defect': 93, 'synthetic_approved': 0}
+2026-11-27 21:45:11 | ERROR    | train_detector — anomalib is not installed. Run: pip install anomalib
+2026-11-27 21:45:49 | INFO     | src.dataset.dataset_manager — Dataset scan complete: {'train_normal': 220, 'test_normal': 22, 'test_defect': 93}
+2026-11-27 21:46:06 | INFO     | src.dataset.dataset_manager — Dataset scan complete: {'train_normal': 220, 'test_normal': 22, 'test_defect': 93}
